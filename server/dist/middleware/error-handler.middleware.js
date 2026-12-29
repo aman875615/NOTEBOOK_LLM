@@ -1,0 +1,37 @@
+import multer from "multer";
+import { flattenError, ZodError } from "zod";
+import { AppError } from "../types/app-error.js";
+export function errorHandler(error, _req, res, _next) {
+    if (error instanceof AppError) {
+        res.status(error.statusCode).json({
+            error: error.message,
+            details: error.details,
+        });
+        return;
+    }
+    if (error instanceof ZodError) {
+        res.status(400).json({
+            error: "Validation failed",
+            details: flattenError(error).fieldErrors,
+        });
+        return;
+    }
+    if (error instanceof multer.MulterError) {
+        res.status(400).json({ error: error.message });
+        return;
+    }
+    if (error instanceof Error && error.message === "Only PDF files are allowed") {
+        res.status(400).json({ error: error.message });
+        return;
+    }
+    const cloudinaryError = error;
+    if (cloudinaryError.name === "UnexpectedResponse" &&
+        cloudinaryError.http_code === 403) {
+        res.status(400).json({
+            error: "Cloudinary upload rejected: your API key is missing Upload (create) permission. In Cloudinary Dashboard → Settings → API Keys, use the root secret or create a key with Upload enabled.",
+        });
+        return;
+    }
+    console.error(error);
+    res.status(500).json({ error: "Internal server error" });
+}
