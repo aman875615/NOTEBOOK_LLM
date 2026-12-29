@@ -1,0 +1,15 @@
+# dependencies
+node_modules/
+**/node_modules/
+
+# environment
+.env
+.env.*
+**/.env
+**/.env.*
+
+# build output
+dist/
+**/dist/
+.next/
+**/.next/
